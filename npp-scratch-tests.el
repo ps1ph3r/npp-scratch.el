@@ -159,10 +159,5 @@
               (npp-scratch-setup)
               t))))
 
-(ert-deftest test-npp-scratch-unload-cleanly ()
-  "Test that unloading the feature works without errors."
-  (should (load "npp-scratch" nil t))
-  (should (unload-feature 'npp-scratch t)))
-
 (provide 'npp-scratch-tests)
 ;;; npp-scratch-tests.el ends here

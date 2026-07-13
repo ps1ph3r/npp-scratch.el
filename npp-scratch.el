@@ -1,5 +1,9 @@
 ;;; npp-scratch.el --- Frictionless, persistent scratchpads -*- lexical-binding: t; -*-
 
+;; Version: 1.0.0
+;; Package-Requires: ((emacs "26.1"))
+;; Homepage: https://github.com/your-username/npp-scratch
+
 ;;; Commentary:
 ;; The ultimate Notepad++ style scratchpad manager.
 ;; Uses OS files for payload, savehist for state, and native Emacs hooks for UX.
@@ -8,6 +12,7 @@
 ;;; Code:
 
 (require 'subr-x)
+(require 'savehist)
 
 (defgroup npp-scratch nil
   "Frictionless, persistent scratchpads."
@@ -50,12 +55,15 @@
 (defvar npp-scratch-open-files nil
   "List of currently active scratchpad paths.  Saved via savehist.")
 
+(defvar-local npp-scratch--old-file-name nil
+  "Store the buffer's file name right before saving.")
+
 ;; --- Utilities ---
 
 (defun npp-scratch--sanitize-slug (name)
-  "Convert NAME into a filesystem-safe, shell-friendly slug.  
-Whitespace is normalized to '-', characters that are invalid on common filesystems
-are replaced, repeated '-' are collapsed, and leading/trailing '-' are removed."
+  "Convert NAME into a filesystem-safe, shell-friendly slug.
+Whitespace is normalized to '-', invalid characters are replaced,
+repeated '-' are collapsed, and leading/trailing '-' are removed."
   (let* ((illegal "[[:space:]/\\\\:*?\"<>|]+")
          (stage1 (replace-regexp-in-string illegal "-" name))
          (stage2 (replace-regexp-in-string "-+" "-" stage1))
@@ -66,7 +74,9 @@ are replaced, repeated '-' are collapsed, and leading/trailing '-' are removed."
 
 (defun npp-scratch--in-npp-dir-p (file)
   "Check if FILE is inside the npp-scratch directory."
-  (and file (file-in-directory-p (expand-file-name file) npp-scratch-directory)))
+  (and file
+       (file-in-directory-p (file-truename file)
+                            (file-truename npp-scratch-directory))))
 
 (defun npp-scratch--get-extension (mode)
   "Get the file extension for MODE, defaulting to txt."
@@ -101,7 +111,7 @@ are replaced, repeated '-' are collapsed, and leading/trailing '-' are removed."
 
 ;;;###autoload
 (defun npp-scratch-rename (new-name)
-  "Rename the current scratchpad, preserving timestamp and extension."
+  "Rename the current scratchpad to NEW-NAME, preserving timestamp/extension."
   (interactive "sRename scratchpad to: ")
   (let* ((filepath (buffer-file-name))
          (filename (when filepath (file-name-nondirectory filepath))))
@@ -121,7 +131,8 @@ are replaced, repeated '-' are collapsed, and leading/trailing '-' are removed."
                      (not (string= (file-truename filepath) (file-truename new-filepath))))
             (user-error "Scratchpad already exists: %s" new-filename))
           
-          (rename-file filepath new-filepath nil)
+          (when (file-exists-p filepath)
+            (rename-file filepath new-filepath nil))
           (set-visited-file-name new-filepath nil t)
           (rename-buffer (npp-scratch--buffer-name new-slug) t)
           (message "Renamed scratchpad to %s" new-slug))
@@ -159,6 +170,7 @@ are replaced, repeated '-' are collapsed, and leading/trailing '-' are removed."
 (defun npp-scratch--hide-timestamp-hook ()
   "Clean up the buffer name to hide the timestamp and extension from the UI."
   (when (npp-scratch--in-npp-dir-p buffer-file-name)
+    (setq npp-scratch--old-file-name buffer-file-name)
     (let ((filename (file-name-nondirectory buffer-file-name)))
       (when (string-match "^\\([^@]+\\)@" filename)
         (rename-buffer (npp-scratch--buffer-name (match-string 1 filename)) t)))))
@@ -170,21 +182,13 @@ are replaced, repeated '-' are collapsed, and leading/trailing '-' are removed."
     (set-buffer-modified-p nil)
     (when (file-exists-p buffer-file-name) (delete-file buffer-file-name))))
 
-(defvar-local npp-scratch--old-file-name nil
-  "Stores the buffer's file name right before saving.")
-
-(defun npp-scratch--remember-name-before-save ()
-  "Remember the filename before a save happens, to detect 'Save As'."
-  (when (npp-scratch--in-npp-dir-p buffer-file-name)
-    (setq npp-scratch--old-file-name buffer-file-name)) nil)
-
 (defun npp-scratch--cleanup-after-save-as ()
   "Delete the old temporary scratchpad if it was saved to a new location."
   (when (and npp-scratch--old-file-name buffer-file-name
              (not (string= npp-scratch--old-file-name buffer-file-name)))
     (when (file-exists-p npp-scratch--old-file-name)
       (delete-file npp-scratch--old-file-name))
-    (setq npp-scratch--old-file-name nil)))
+    (setq npp-scratch--old-file-name buffer-file-name)))
 
 ;; --- Timer ---
 
@@ -226,7 +230,6 @@ Safe to call multiple times (idempotent)."
   (add-hook 'find-file-hook #'npp-scratch--hide-timestamp-hook)
   (add-hook 'kill-emacs-hook #'npp-scratch-save-session-snapshot)
   (add-hook 'kill-buffer-hook #'npp-scratch--gc-on-kill-hook)
-  (add-hook 'write-file-functions #'npp-scratch--remember-name-before-save)
   (add-hook 'after-save-hook #'npp-scratch--cleanup-after-save-as))
 
 (provide 'npp-scratch)

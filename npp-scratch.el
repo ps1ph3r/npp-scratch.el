@@ -138,6 +138,15 @@ repeated '-' are collapsed, and leading/trailing '-' are removed."
           (message "Renamed scratchpad to %s" new-slug))
       (user-error "Filename does not match npp-scratch convention"))))
 
+;;;###autoload
+(defun npp-scratch-find ()
+  "Find and open a scratchpad file from the scratchpad directory."
+  (interactive)
+  (make-directory npp-scratch-directory t)
+  (let ((default-directory npp-scratch-directory))
+    (call-interactively #'find-file)))
+
+
 ;; --- Session Restoration & Snapshotting ---
 
 ;; Missing files are silently removed from the saved session,

@@ -53,7 +53,8 @@ Below is the recommended configuration using `use-package`:
 ;; Persistent Scratchpads
 (use-package npp-scratch
   :bind (("C-c n" . npp-scratch-new)
-         ("C-c r" . npp-scratch-rename))
+         ("C-c r" . npp-scratch-rename)
+         ("C-c f" . npp-scratch-find))
   :custom
   (npp-scratch-default-mode 'org-mode)
   :config
@@ -85,10 +86,12 @@ If using the recommended configuration, the following key combinations are bound
 | :--- | :--- | :--- |
 | C-c n | M-x npp-scratch-new | Open a new timestamped scratchpad |
 | C-c r | M-x npp-scratch-rename | Rename the active scratchpad slug |
+| C-c f | M-x npp-scratch-find | Find/open a scratchpad file |
 
 ### Commands
 
 * `M-x npp-scratch-new`: Creates a new persistent scratchpad and opens it.
+* `M-x npp-scratch-find`: Finds and opens an existing scratchpad file from the scratchpad directory.
 * `M-x npp-scratch-rename`: Renames the current scratchpad to `NEW-NAME`, updating both the buffer name and the physical file while preserving the original creation timestamp and file extension.
   * **Sanitization**: Spaces and filesystem-hostile characters (`/ \ : * ? " < > \|`) are automatically converted to hyphens. Multiple hyphens are collapsed.
   * **Safety Lock**: If you attempt to rename a scratchpad to a slug that matches an existing file with the same timestamp, the operation safely aborts with an error to prevent accidental data overwrites.

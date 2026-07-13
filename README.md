@@ -36,6 +36,9 @@ For a systems-focused workflow, it is recommended to pair npp-scratch with `buff
 Below is the recommended configuration using `use-package`:
 
 ```elisp
+;; Enable the core persistence engine globally
+(savehist-mode 1)
+
 ;; Centralized Safety Net for Auto-Saving
 (use-package buffer-guardian
   :ensure (:host github :repo "jameschriti/buffer-guardian.el")
@@ -55,6 +58,7 @@ Below is the recommended configuration using `use-package`:
   (npp-scratch-default-mode 'org-mode)
   :config
   (npp-scratch-setup)
+  (npp-scratch-restore-session)
   (with-eval-after-load 'easysession
     (add-hook 'easysession-after-load-hook #'npp-scratch-restore-session)))
 ```
@@ -73,10 +77,21 @@ The package can be customized using `M-x customize-group RET npp-scratch RET` or
 
 ## Usage
 
+### Default Keybindings
+
+If using the recommended configuration, the following key combinations are bound:
+
+| Keybinding | Command | Description |
+| :--- | :--- | :--- |
+| C-c n | M-x npp-scratch-new | Open a new timestamped scratchpad |
+| C-c r | M-x npp-scratch-rename | Rename the active scratchpad slug |
+
 ### Commands
 
 * `M-x npp-scratch-new`: Creates a new persistent scratchpad and opens it.
-* `M-x npp-scratch-rename`: Renames the current scratchpad, updating both the buffer name and the physical file while preserving the original creation timestamp and file extension.
+* `M-x npp-scratch-rename`: Renames the current scratchpad to `NEW-NAME`, updating both the buffer name and the physical file while preserving the original creation timestamp and file extension.
+  * **Sanitization**: Spaces and filesystem-hostile characters (`/ \ : * ? " < > \|`) are automatically converted to hyphens. Multiple hyphens are collapsed.
+  * **Safety Lock**: If you attempt to rename a scratchpad to a slug that matches an existing file with the same timestamp, the operation safely aborts with an error to prevent accidental data overwrites.
 * `M-x npp-scratch-restore-session`: Restores all scratchpad buffers that were active during the last session.
 * `M-x npp-scratch-toggle-hard-timer`: Toggles the fallback periodic save timer (only needed if a global auto-save mode like `buffer-guardian` is not active).
 

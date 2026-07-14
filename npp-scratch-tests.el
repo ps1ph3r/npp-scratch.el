@@ -186,5 +186,26 @@
               (npp-scratch-setup)
               t))))
 
+(ert-deftest test-npp-scratch-gc-on-snapshot ()
+  "Test that empty scratchpad buffers are garbage-collected and files deleted during session snapshotting."
+  (with-npp-test-env
+    (npp-scratch-new)
+    (let* ((buf (current-buffer))
+           (file (buffer-file-name buf)))
+      (with-current-buffer buf
+        (insert "some content")
+        (save-buffer))
+      (should (file-exists-p file))
+      ;; Now empty the buffer
+      (with-current-buffer buf
+        (erase-buffer)
+        (should (= (buffer-size) 0)))
+      ;; Snapshot the session
+      (npp-scratch-save-session-snapshot)
+      ;; The file should be deleted from disk and NOT in the tracking list
+      (should-not (file-exists-p file))
+      (should-not (member file npp-scratch-open-files))
+      (kill-buffer buf))))
+
 (provide 'npp-scratch-tests)
 ;;; npp-scratch-tests.el ends here

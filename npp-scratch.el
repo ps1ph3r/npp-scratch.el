@@ -166,12 +166,27 @@ repeated '-' are collapsed, and leading/trailing '-' are removed."
 ;;
 ;; Open buffers are the source of truth while Emacs is running.
 ;; This function serializes that state for restoration.
+(defun npp-scratch--gc-buffer (buf)
+  "Clean up buffer BUF if it is empty and managed.
+Returns t if the buffer was empty and cleaned up, nil otherwise."
+  (with-current-buffer buf
+    (let ((file (buffer-file-name)))
+      (when (and (npp-scratch--in-npp-dir-p file)
+                 (= (buffer-size) 0))
+        (set-buffer-modified-p nil)
+        (when (file-exists-p file)
+          (delete-file file))
+        t))))
+
 (defun npp-scratch-save-session-snapshot ()
   "Take a snapshot of currently open scratchpads on exit."
   (let ((active-pads nil))
     (dolist (buf (buffer-list))
-      (when (npp-scratch--in-npp-dir-p (buffer-file-name buf))
-        (push (buffer-file-name buf) active-pads)))
+      (let ((file (buffer-file-name buf)))
+        (when (npp-scratch--in-npp-dir-p file)
+          (if (npp-scratch--gc-buffer buf)
+              nil
+            (push file active-pads)))))
     (setq npp-scratch-open-files active-pads)))
 
 ;; --- Hooks ---
@@ -186,10 +201,7 @@ repeated '-' are collapsed, and leading/trailing '-' are removed."
 
 (defun npp-scratch--gc-on-kill-hook ()
   "Clean up empty zero-byte allocations dynamically."
-  (when (and (npp-scratch--in-npp-dir-p buffer-file-name)
-             (= (buffer-size) 0))
-    (set-buffer-modified-p nil)
-    (when (file-exists-p buffer-file-name) (delete-file buffer-file-name))))
+  (npp-scratch--gc-buffer (current-buffer)))
 
 (defun npp-scratch--cleanup-after-save-as ()
   "Delete the old temporary scratchpad if it was saved to a new location."

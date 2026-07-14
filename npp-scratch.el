@@ -237,9 +237,10 @@ Safe to call multiple times (idempotent)."
   
   ;; Hooks
   (add-hook 'find-file-hook #'npp-scratch--hide-timestamp-hook)
-  (add-hook 'kill-emacs-hook #'npp-scratch-save-session-snapshot)
   (add-hook 'kill-buffer-hook #'npp-scratch--gc-on-kill-hook)
-  (add-hook 'after-save-hook #'npp-scratch--cleanup-after-save-as))
+  (add-hook 'after-save-hook #'npp-scratch--cleanup-after-save-as)
+  (add-hook 'savehist-save-hook #'npp-scratch-save-session-snapshot)
+  (add-hook 'emacs-startup-hook #'npp-scratch-restore-session))
 
 (provide 'npp-scratch)
 ;;; npp-scratch.el ends here

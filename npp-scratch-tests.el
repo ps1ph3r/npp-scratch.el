@@ -151,6 +151,33 @@
   (should (load "npp-scratch" nil t))
   (should (load "npp-scratch" nil t)))
 
+(ert-deftest test-npp-scratch-savehist-integration ()
+  "Test that npp-scratch integrates with savehist saving and emacs-startup-hook."
+  (with-npp-test-env
+    (let* ((savehist-file (expand-file-name "savehist-test" npp-scratch-directory))
+           (savehist-mode t)
+           (emacs-startup-hook (list #'npp-scratch-restore-session)))
+      (npp-scratch-new)
+      (let* ((buf (current-buffer))
+             (file (buffer-file-name buf)))
+        (with-current-buffer buf
+          (insert "some data")
+          (save-buffer))
+        (should (file-exists-p file))
+        ;; Trigger savehist-save which should execute npp-scratch-save-session-snapshot via savehist-save-hook
+        (savehist-save)
+        ;; Check if the variable was written to savehist file
+        (with-temp-buffer
+          (insert-file-contents savehist-file)
+          (goto-char (point-min))
+          (should (search-forward (concat "npp-scratch-open-files '(\"" file "\")") nil t)))
+        (kill-buffer buf)
+        ;; Verify that restoration on emacs-startup-hook loads the file
+        (run-hooks 'emacs-startup-hook)
+        (let ((restored-buf (get-file-buffer file)))
+          (should restored-buf)
+          (kill-buffer restored-buf))))))
+
 (ert-deftest test-npp-scratch-setup-multiple-times ()
   "Test that calling npp-scratch-setup multiple times is safe and idempotent."
   (with-npp-test-env

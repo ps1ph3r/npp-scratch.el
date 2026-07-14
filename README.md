@@ -41,7 +41,7 @@ Below is the recommended configuration using `use-package`:
 
 ;; Centralized Safety Net for Auto-Saving
 (use-package buffer-guardian
-  :ensure (:host github :repo "jameschriti/buffer-guardian.el")
+  :ensure (:host github :repo "jamescherti/buffer-guardian.el")
   :hook (after-init . buffer-guardian-mode)
   :custom
   (buffer-guardian-save-all-buffers-idle 5)         ; Save 5s after you pause typing
@@ -58,10 +58,7 @@ Below is the recommended configuration using `use-package`:
   :custom
   (npp-scratch-default-mode 'org-mode)
   :config
-  (npp-scratch-setup)
-  (npp-scratch-restore-session)
-  (with-eval-after-load 'easysession
-    (add-hook 'easysession-after-load-hook #'npp-scratch-restore-session)))
+  (npp-scratch-setup))
 ```
 
 ---
